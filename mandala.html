@@ -15,6 +15,7 @@
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   body{
     background:var(--bg);
     color:var(--ink);
@@ -68,8 +69,21 @@
     border:none;background:rgba(255,255,255,.82);cursor:pointer;font-size:10px;line-height:1;
     display:flex;align-items:center;justify-content:center;opacity:0;transition:.15s;padding:0;
   }
-  .cell:hover .cam{opacity:1;}
-  .cam:hover{background:#fff;}
+  /* hoverできるデバイス（PC等）：ホバー時のみカメラ表示 */
+  @media (hover:hover){
+    .cell:hover .cam{opacity:1;}
+    .cam:hover{background:#fff;}
+  }
+  /* タッチデバイス（iPhone/iPad等）：カメラを右下に小さく半透明で常時表示、文字入力の邪魔にならない位置 */
+  @media (hover:none){
+    .cam{
+      opacity:.45;
+      top:auto;left:auto;
+      bottom:2px;right:2px;
+      width:16px;height:16px;font-size:9px;
+    }
+    .cam:active{opacity:1;background:#fff;}
+  }
 
   /* クリック式の行動マス */
   .action-cell{cursor:pointer;}
@@ -128,8 +142,19 @@
   .url-row button{border:1px solid #ddd2bd;background:#fbf8f1;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;color:#7d7460;}
 
   @media (max-width:560px){
+    body{padding:12px 8px 40px;}
+    header h1{font-size:18px;}
+    header p{font-size:11px;}
+    .toolbar{margin-bottom:12px;gap:6px;}
+    .toolbar button{padding:6px 10px;font-size:11px;}
+    .toolbar .saved{font-size:10px;}
     .cell-input,.action-cell .label{font-size:9px;}
     .cell.main .cell-input{font-size:11px;}
+    .cell.sub .cell-input{font-size:10px;}
+    footer{font-size:10px;margin-top:14px;}
+    /* モーダル内の入力欄もiOS自動ズーム抑制（16px以上推奨だが14pxは大丈夫なケース多） */
+    .modal .m-theme{font-size:16px;}
+    .task .t-text{font-size:16px;}
   }
   @media print{
     body{background:#fff;padding:0;}
