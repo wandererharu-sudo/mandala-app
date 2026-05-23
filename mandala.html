@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マンダラチャート | 目標達成シート</title>
+<style>
+  :root{
+    --bg:#f4eee1;
+    --frame:#ece3d2;
+    --paper:#ffffff;
+    --ink:#4a463d;
+    --accent:#8aa6b8;
+    --accent-deep:#6f8a9d;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:24px 16px 60px;
+  }
+  header{max-width:980px;margin:0 auto 18px;text-align:center;}
+  header h1{font-size:24px;margin:0 0 4px;letter-spacing:.1em;color:#7d7460;}
+  header p{margin:0;color:#9b937f;font-size:13px;}
+
+  .toolbar{max-width:980px;margin:0 auto 22px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+  .toolbar button{
+    border:1px solid #d8ccb4;background:#fbf8f1;color:#7d7460;
+    padding:8px 14px;border-radius:10px;font-size:13px;cursor:pointer;transition:.15s;
+  }
+  .toolbar button:hover{background:#f2ebdc;}
+  .toolbar button.primary{background:#cdb89a;color:#fff;border-color:#cdb89a;}
+  .toolbar button.primary:hover{background:#bda482;}
+  .toolbar .saved{font-size:12px;color:#a89f89;align-self:center;margin-left:4px;}
+
+  .board-wrap{max-width:980px;margin:0 auto;overflow-x:auto;}
+  .board{
+    width:900px;max-width:100%;aspect-ratio:1/1;margin:0 auto;
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    gap:8px;background:var(--frame);padding:8px;border-radius:18px;
+  }
+  .block{
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    gap:4px;border-radius:12px;padding:4px;
+  }
+  .center-block{box-shadow:0 0 0 2px #e6c79f inset;}
+
+  .cell{
+    position:relative;border-radius:7px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .cell .img-bg{position:absolute;inset:0;background-size:cover;background-position:center;z-index:0;}
+  .cell-input{
+    position:relative;z-index:1;width:100%;height:100%;
+    background:transparent;border:none;outline:none;resize:none;overflow:hidden;
+    font-family:inherit;color:var(--ink);font-size:11px;line-height:1.3;text-align:center;padding:5px 3px;
+  }
+  .cell-input:focus{box-shadow:inset 0 0 0 2px #b9ad8e;}
+  .cell.text-cell.has-img .cell-input{color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.65);}
+  .cell.main .cell-input{font-weight:700;font-size:13px;}
+  .cell.sub .cell-input{font-weight:700;font-size:11px;}
+
+  .cam{
+    position:absolute;z-index:2;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+    border:none;background:rgba(255,255,255,.82);cursor:pointer;font-size:10px;line-height:1;
+    display:flex;align-items:center;justify-content:center;opacity:0;transition:.15s;padding:0;
+  }
+  .cell:hover .cam{opacity:1;}
+  .cam:hover{background:#fff;}
+
+  /* クリック式の行動マス */
+  .action-cell{cursor:pointer;}
+  .action-cell:hover{box-shadow:inset 0 0 0 2px #b3c0c9;}
+  .action-cell .label{position:relative;z-index:1;display:block;width:100%;padding:4px 3px;
+    font-size:11px;line-height:1.3;text-align:center;word-break:break-word;}
+  .action-cell.has-img .label{color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.65);}
+  .action-cell .placeholder{color:#b7ad96;font-size:14px;}
+  .action-cell .badge{
+    position:absolute;z-index:2;top:2px;right:3px;background:#8b9aa6;color:#fff;
+    font-size:9px;line-height:1;padding:2px 4px;border-radius:8px;min-width:13px;text-align:center;
+  }
+
+  footer{max-width:980px;margin:26px auto 0;text-align:center;color:#a89f89;font-size:12px;}
+
+  /* モーダル共通 */
+  .overlay{position:fixed;inset:0;background:rgba(60,55,45,.4);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;}
+  .overlay.open{display:flex;}
+  .modal{background:var(--paper);border-radius:16px;width:100%;max-width:440px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.28);}
+  .modal .m-head{padding:18px 20px 12px;border-bottom:1px solid #f0e9da;}
+  .modal .m-context{font-size:12px;color:#9a8e76;font-weight:700;margin:0 0 8px;}
+  .modal .m-theme-label{font-size:11px;color:#aaa18b;margin:0 0 4px;}
+  .modal .m-theme{width:100%;border:1px solid #ddd2bd;border-radius:9px;padding:9px 11px;font-family:inherit;font-size:15px;font-weight:700;color:var(--ink);outline:none;}
+  .modal .m-theme:focus{border-color:#c2b291;}
+
+  .m-body{padding:14px 20px;overflow-y:auto;}
+  .m-body h3{font-size:13px;margin:14px 0 10px;color:#8a8068;}
+  .m-body h3:first-child{margin-top:0;}
+
+  /* モーダル内の写真 */
+  .m-photo{width:100%;height:130px;border-radius:11px;background:#f4efe3 center/cover no-repeat;
+    display:flex;align-items:center;justify-content:center;color:#b7ad96;font-size:13px;margin-bottom:8px;overflow:hidden;}
+  .m-photo-actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .m-photo-actions button{flex:1;min-width:120px;border:1px solid #ddd2bd;background:#fbf8f1;border-radius:8px;padding:8px;font-size:12px;color:#7d7460;cursor:pointer;}
+  .m-photo-actions button:hover{background:#f2ebdc;}
+
+  .task{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;}
+  .task input[type=checkbox]{margin-top:6px;width:16px;height:16px;flex:0 0 auto;accent-color:#9bb0a4;cursor:pointer;}
+  .task .t-text{flex:1;border:1px solid #e8e1d1;border-radius:8px;padding:7px 9px;font-family:inherit;font-size:14px;color:var(--ink);outline:none;resize:none;line-height:1.4;}
+  .task .t-text:focus{border-color:#c2b291;}
+  .task.done .t-text{text-decoration:line-through;color:#bbb3a0;}
+  .task .t-del{flex:0 0 auto;background:none;border:none;color:#c8c0ad;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;}
+  .task .t-del:hover{color:#c0392b;}
+  .m-add{width:100%;border:1px dashed #d8ccb4;background:#fbf8f1;border-radius:9px;padding:9px;font-size:13px;color:#8a8068;cursor:pointer;margin-top:4px;}
+  .m-add:hover{background:#f2ebdc;}
+  .m-empty{color:#bcb39e;font-size:13px;margin:2px 0 10px;}
+
+  .m-foot{padding:12px 20px;border-top:1px solid #f0e9da;display:flex;justify-content:space-between;gap:8px;}
+  .m-foot button{border:1px solid #ddd2bd;background:var(--paper);border-radius:9px;padding:8px 16px;font-size:13px;cursor:pointer;color:#7d7460;}
+  .m-foot .done-btn{background:#cdb89a;color:#fff;border-color:#cdb89a;}
+
+  /* 画像ピッカー */
+  .url-row{display:flex;gap:8px;margin-top:6px;}
+  .url-row input{flex:1;border:1px solid #ddd2bd;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none;}
+  .url-row input:focus{border-color:#c2b291;}
+  .url-row button{border:1px solid #ddd2bd;background:#fbf8f1;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;color:#7d7460;}
+
+  @media (max-width:560px){
+    .cell-input,.action-cell .label{font-size:9px;}
+    .cell.main .cell-input{font-size:11px;}
+  }
+  @media print{
+    body{background:#fff;padding:0;}
+    .toolbar,footer,header p{display:none;}
+    header h1{font-size:18px;}
+    .board-wrap{overflow:visible;} .board{width:100%;}
+    .cam,.action-cell .badge{display:none !important;}
+    .overlay{display:none !important;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>マンダラチャート</h1>
+  <p>中央に大きな夢、まわりに8つの要素。マスに写真を入れてわくわくするボードに。</p>
+</header>
+
+<div class="toolbar">
+  <button class="primary" id="btn-example">大谷選手の例を入れる</button>
+  <button id="btn-clear">すべて消す</button>
+  <button id="btn-print">印刷</button>
+  <button id="btn-png">画像で保存</button>
+  <button id="btn-export">データ書き出し</button>
+  <button id="btn-import">データ読み込み</button>
+  <span class="saved" id="saved-note">自動保存：ON</span>
+  <input type="file" id="file-input" accept="application/json" style="display:none">
+</div>
+
+<div class="board-wrap"><div class="board" id="board"></div></div>
+
+<footer>外側のマスはクリックでタスク管理。各マスの左上のカメラ（📷）から写真を設定できます。入力はこのブラウザに自動保存されます。</footer>
+
+<!-- タスク編集モーダル -->
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="m-head">
+      <p class="m-context" id="m-context"></p>
+      <p class="m-theme-label">この行動マスのテーマ</p>
+      <input class="m-theme" id="m-theme" type="text" placeholder="例：体づくり、コントロール…">
+    </div>
+    <div class="m-body">
+      <h3>イメージ写真</h3>
+      <div class="m-photo" id="m-photo">（写真なし）</div>
+      <div class="m-photo-actions">
+        <button id="m-photo-set">写真を設定／変更</button>
+        <button id="m-photo-remove">写真を外す</button>
+      </div>
+      <h3>タスク（やること）</h3>
+      <div id="m-tasks"></div>
+      <p class="m-empty" id="m-empty">まだタスクがありません。下のボタンから追加できます。</p>
+      <button class="m-add" id="m-add">＋ タスクを追加</button>
+    </div>
+    <div class="m-foot">
+      <span></span>
+      <button class="done-btn" id="m-close">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 画像ピッカー -->
+<div class="overlay" id="img-overlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="m-head"><p class="m-context">イメージ写真を設定</p></div>
+    <div class="m-body">
+      <div class="m-photo" id="img-preview">（写真なし）</div>
+      <div class="m-photo-actions">
+        <button id="img-file-btn">端末から写真を選ぶ</button>
+      </div>
+      <input type="file" id="img-file" accept="image/*" style="display:none">
+      <h3>または画像URL</h3>
+      <div class="url-row">
+        <input id="img-url" type="text" placeholder="https://...">
+        <button id="img-url-apply">表示</button>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button id="img-remove">写真を外す</button>
+      <button class="done-btn" id="img-close">完了</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY="mandala-chart-v3";
+
+  // ブロック配置: 0 1 2 / 3 4 5 / 6 7 8 （中央=4）
+  var DIR_TO_BLOCK=[0,1,2,3,5,6,7,8];
+  var SUB_POS=[0,1,2,3,5,6,7,8];
+
+  // パステル配色（ブロックごと）
+  var FRAME =["#eef6ec","#fdeef4","#f4f8ea","#fdf8e9","#fdf1e9","#ebf5f7","#fdeeed","#eff4fb","#f4eff9"];
+  var HEADER=["#e3f0df","#fbe5ec","#eef5e0","#fbf0d8","#fce6da","#e0f0f2","#fbe6e3","#e4ecf8","#ece4f6"];
+  var CELLBG=["#f7fcf5","#fef8fb","#fbfcf4","#fefcf2","#fef9f3","#f6fbfc","#fef8f7","#f8fafe","#fcf9fe"];
+
+  var state={
+    main:"", sub:["","","","","","","",""],
+    act:[[],[],[],[],[],[],[],[]],
+    tasks:[[],[],[],[],[],[],[],[]],
+    img:{ main:"", sub:["","","","","","","",""], act:[[],[],[],[],[],[],[],[]] }
+  };
+  for(var d=0;d<8;d++){ for(var i=0;i<8;i++){ state.act[d][i]=""; state.tasks[d][i]=[]; state.img.act[d][i]=""; } }
+
+  var bind={};                       // main/sub テキスト要素
+  var actionEls=[[],[],[],[],[],[],[],[]];
+  var imgBgEls={};                   // キー -> img-bg DOM（main/sub用）
+
+  // ---- 値の取得/設定（テキスト） ----
+  function getVal(key){
+    if(key==="main") return state.main;
+    var m; if((m=key.match(/^sub-(\d)$/))) return state.sub[+m[1]]; return "";
+  }
+  function setVal(key,val){
+    if(key==="main") state.main=val;
+    else{ var m; if((m=key.match(/^sub-(\d)$/))) state.sub[+m[1]]=val; }
+    (bind[key]||[]).forEach(function(el){ if(el.value!==val) el.value=val; });
+    if(modalOpen && key==="sub-"+cur.d) updateContext();
+    save();
+  }
+
+  // ---- 画像の取得/設定 ----
+  function getImg(t){
+    if(t.kind==="main") return state.img.main;
+    if(t.kind==="sub") return state.img.sub[t.d];
+    return state.img.act[t.d][t.i];
+  }
+  function setImg(t,val){
+    if(t.kind==="main") state.img.main=val;
+    else if(t.kind==="sub") state.img.sub[t.d]=val;
+    else state.img.act[t.d][t.i]=val;
+    applyImgToCells(t); save();
+  }
+  function applyImgToCells(t){
+    if(t.kind==="act"){ renderActionCell(t.d,t.i); return; }
+    var key=(t.kind==="main")?"main":("sub-"+t.d);
+    var val=getImg(t);
+    (imgBgEls[key]||[]).forEach(function(o){
+      o.bg.style.backgroundImage = val?("url('"+val+"')"):"";
+      if(val) o.cell.classList.add("has-img"); else o.cell.classList.remove("has-img");
+    });
+  }
+
+  // ---- 保存/読込 ----
+  var saveTimer=null;
+  function save(){ if(saveTimer)clearTimeout(saveTimer); saveTimer=setTimeout(function(){ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){ console.warn("保存失敗(容量超過の可能性)",e);} },250); }
+  function load(){
+    try{
+      var raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw){ raw=localStorage.getItem("mandala-chart-v2")||localStorage.getItem("mandala-chart-v1"); }
+      if(raw) hydrate(JSON.parse(raw));
+    }catch(e){}
+  }
+  function hydrate(d){
+    if(!d||typeof d!=="object")return;
+    state.main=d.main||"";
+    for(var k=0;k<8;k++){
+      state.sub[k]=(d.sub&&d.sub[k])||"";
+      state.img.sub[k]=(d.img&&d.img.sub&&d.img.sub[k])||"";
+      for(var j=0;j<8;j++){
+        state.act[k][j]=(d.act&&d.act[k]&&d.act[k][j])||"";
+        state.img.act[k][j]=(d.img&&d.img.act&&d.img.act[k]&&d.img.act[k][j])||"";
+        var t=(d.tasks&&d.tasks[k]&&d.tasks[k][j])||[];
+        state.tasks[k][j]=Array.isArray(t)?t.map(function(x){return {text:(x&&x.text)||"",done:!!(x&&x.done)};}):[];
+      }
+    }
+    state.img.main=(d.img&&d.img.main)||"";
+  }
+
+  // ---- セル生成 ----
+  function makeTextCell(key,cls,blockColorIdx,headerColor,imgTarget){
+    var cell=document.createElement("div");
+    cell.className="cell text-cell "+cls;
+    cell.style.background=headerColor;
+    var bg=document.createElement("div"); bg.className="img-bg"; cell.appendChild(bg);
+    var ta=document.createElement("textarea");
+    ta.className="cell-input"; ta.value=getVal(key); ta.spellcheck=false;
+    ta.addEventListener("input",function(){ setVal(key,ta.value); });
+    cell.appendChild(ta);
+    var cam=document.createElement("button");
+    cam.className="cam"; cam.textContent="📷"; cam.title="写真を設定";
+    cam.addEventListener("click",function(e){ e.stopPropagation(); openImgPicker(imgTarget); });
+    cell.appendChild(cam);
+    (bind[key]=bind[key]||[]).push(ta);
+    (imgBgEls[key]=imgBgEls[key]||[]).push({cell:cell,bg:bg});
+    // 初期画像反映
+    var v=getImg(imgTarget);
+    if(v){ bg.style.backgroundImage="url('"+v+"')"; cell.classList.add("has-img"); }
+    return cell;
+  }
+
+  function makeActionCell(d,i,blockIdx){
+    var cell=document.createElement("div");
+    cell.className="cell action-cell";
+    cell.style.background=CELLBG[blockIdx];
+    cell.setAttribute("tabindex","0"); cell.setAttribute("role","button");
+    var bg=document.createElement("div"); bg.className="img-bg"; cell.appendChild(bg);
+    var label=document.createElement("span"); label.className="label";
+    var badge=document.createElement("span"); badge.className="badge"; badge.style.display="none";
+    cell.appendChild(label); cell.appendChild(badge);
+    cell._bg=bg; cell._label=label; cell._badge=badge;
+    cell.addEventListener("click",function(){ openModal(d,i); });
+    cell.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();openModal(d,i);} });
+    actionEls[d][i]=cell;
+    renderActionCell(d,i);
+    return cell;
+  }
+  function renderActionCell(d,i){
+    var cell=actionEls[d][i]; if(!cell)return;
+    var txt=state.act[d][i];
+    if(txt){ cell._label.textContent=txt; cell._label.className="label"; }
+    else{ cell._label.textContent="＋"; cell._label.className="label placeholder"; }
+    var img=state.img.act[d][i];
+    cell._bg.style.backgroundImage = img?("url('"+img+"')"):"";
+    if(img) cell.classList.add("has-img"); else cell.classList.remove("has-img");
+    var n=state.tasks[d][i].length;
+    if(n>0){ cell._badge.textContent=n; cell._badge.style.display="block"; } else cell._badge.style.display="none";
+  }
+
+  function build(){
+    var board=document.getElementById("board");
+    board.innerHTML=""; bind={}; imgBgEls={};
+    for(var b=0;b<9;b++){
+      var block=document.createElement("div");
+      block.className="block"+(b===4?" center-block":"");
+      block.style.background=FRAME[b];
+      for(var p=0;p<9;p++){
+        if(b===4){
+          if(p===4) block.appendChild(makeTextCell("main","main",4,HEADER[4],{kind:"main"}));
+          else{ var sd=SUB_POS.indexOf(p); block.appendChild(makeTextCell("sub-"+sd,"sub",4,HEADER[DIR_TO_BLOCK[sd]],{kind:"sub",d:sd})); }
+        }else{
+          var dir=DIR_TO_BLOCK.indexOf(b);
+          if(p===4) block.appendChild(makeTextCell("sub-"+dir,"sub",b,HEADER[b],{kind:"sub",d:dir}));
+          else{ var ai=SUB_POS.indexOf(p); block.appendChild(makeActionCell(dir,ai,b)); }
+        }
+      }
+      board.appendChild(block);
+    }
+  }
+
+  // ---- タスクモーダル ----
+  var overlay=document.getElementById("overlay");
+  var elContext=document.getElementById("m-context");
+  var elTheme=document.getElementById("m-theme");
+  var elTasks=document.getElementById("m-tasks");
+  var elEmpty=document.getElementById("m-empty");
+  var elMPhoto=document.getElementById("m-photo");
+  var modalOpen=false, cur={d:0,i:0};
+
+  function updateContext(){ elContext.textContent="「"+(state.sub[cur.d]||"（サブ目標 未入力）")+"」の行動マス"; }
+  function refreshMPhoto(){
+    var v=state.img.act[cur.d][cur.i];
+    if(v){ elMPhoto.style.backgroundImage="url('"+v+"')"; elMPhoto.textContent=""; }
+    else{ elMPhoto.style.backgroundImage=""; elMPhoto.textContent="（写真なし）"; }
+  }
+  function openModal(d,i){
+    cur={d:d,i:i}; modalOpen=true;
+    updateContext(); elTheme.value=state.act[d][i]; refreshMPhoto(); renderTasks();
+    overlay.classList.add("open"); setTimeout(function(){ elTheme.focus(); },30);
+  }
+  function closeModal(){ modalOpen=false; overlay.classList.remove("open"); }
+  function renderTasks(){
+    elTasks.innerHTML="";
+    var list=state.tasks[cur.d][cur.i];
+    list.forEach(function(task,idx){
+      var row=document.createElement("div"); row.className="task"+(task.done?" done":"");
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.checked=task.done;
+      cb.addEventListener("change",function(){ task.done=cb.checked; row.className="task"+(task.done?" done":""); save(); });
+      var ta=document.createElement("textarea"); ta.className="t-text"; ta.rows=1; ta.value=task.text; ta.placeholder="やることを入力";
+      autoGrow(ta);
+      ta.addEventListener("input",function(){ task.text=ta.value; autoGrow(ta); save(); });
+      var del=document.createElement("button"); del.className="t-del"; del.innerHTML="&times;"; del.title="削除";
+      del.addEventListener("click",function(){ list.splice(idx,1); renderTasks(); renderActionCell(cur.d,cur.i); save(); });
+      row.appendChild(cb); row.appendChild(ta); row.appendChild(del); elTasks.appendChild(row);
+    });
+    elEmpty.style.display=list.length?"none":"block";
+  }
+  function autoGrow(ta){ ta.style.height="auto"; ta.style.height=ta.scrollHeight+"px"; }
+  function addTask(){
+    state.tasks[cur.d][cur.i].push({text:"",done:false});
+    renderTasks(); renderActionCell(cur.d,cur.i); save();
+    var rows=elTasks.querySelectorAll(".t-text"); if(rows.length) rows[rows.length-1].focus();
+  }
+  elTheme.addEventListener("input",function(){ state.act[cur.d][cur.i]=elTheme.value; renderActionCell(cur.d,cur.i); save(); });
+  document.getElementById("m-add").addEventListener("click",addTask);
+  document.getElementById("m-close").addEventListener("click",closeModal);
+  document.getElementById("m-photo-set").addEventListener("click",function(){ openImgPicker({kind:"act",d:cur.d,i:cur.i}); });
+  document.getElementById("m-photo-remove").addEventListener("click",function(){ setImg({kind:"act",d:cur.d,i:cur.i},""); refreshMPhoto(); });
+  overlay.addEventListener("click",function(e){ if(e.target===overlay) closeModal(); });
+
+  // ---- 画像ピッカー ----
+  var imgOverlay=document.getElementById("img-overlay");
+  var imgPreview=document.getElementById("img-preview");
+  var imgUrl=document.getElementById("img-url");
+  var imgFile=document.getElementById("img-file");
+  var imgTarget=null;
+
+  function openImgPicker(t){
+    imgTarget=t; imgUrl.value="";
+    var v=getImg(t);
+    setPreview(v);
+    imgOverlay.classList.add("open");
+  }
+  function setPreview(v){
+    if(v){ imgPreview.style.backgroundImage="url('"+v+"')"; imgPreview.textContent=""; }
+    else{ imgPreview.style.backgroundImage=""; imgPreview.textContent="（写真なし）"; }
+  }
+  function closeImgPicker(){ imgOverlay.classList.remove("open"); if(modalOpen) refreshMPhoto(); }
+
+  document.getElementById("img-file-btn").addEventListener("click",function(){ imgFile.click(); });
+  imgFile.addEventListener("change",function(){
+    var f=imgFile.files[0]; if(!f) return;
+    resizeImage(f,function(dataUrl){ setImg(imgTarget,dataUrl); setPreview(dataUrl); });
+    imgFile.value="";
+  });
+  document.getElementById("img-url-apply").addEventListener("click",function(){
+    var u=imgUrl.value.trim(); if(!u) return;
+    setImg(imgTarget,u); setPreview(u);
+  });
+  document.getElementById("img-remove").addEventListener("click",function(){ setImg(imgTarget,""); setPreview(""); });
+  document.getElementById("img-close").addEventListener("click",closeImgPicker);
+  imgOverlay.addEventListener("click",function(e){ if(e.target===imgOverlay) closeImgPicker(); });
+
+  document.addEventListener("keydown",function(e){
+    if(e.key!=="Escape") return;
+    if(imgOverlay.classList.contains("open")) closeImgPicker();
+    else if(modalOpen) closeModal();
+  });
+
+  // アップロード画像を縮小（最大900px・JPEG）してデータURL化
+  function resizeImage(file,cb){
+    var img=new Image();
+    img.onload=function(){
+      var max=900, w=img.width, h=img.height;
+      if(w>max||h>max){ if(w>=h){ h=Math.round(h*max/w); w=max; } else { w=Math.round(w*max/h); h=max; } }
+      var c=document.createElement("canvas"); c.width=w; c.height=h;
+      c.getContext("2d").drawImage(img,0,0,w,h);
+      try{ cb(c.toDataURL("image/jpeg",0.82)); }catch(e){ cb(img.src); }
+    };
+    img.onerror=function(){ alert("画像を読み込めませんでした。"); };
+    var r=new FileReader();
+    r.onload=function(){ img.src=r.result; };
+    r.readAsDataURL(file);
+  }
+
+  // ---- 大谷選手の例 ----
+  var EXAMPLE={
+    main:"ドラ1\n8球団",
+    sub:["体づくり","メンタル","キレ","コントロール","スピード\n160km/h","人間性","運","変化球"],
+    act:[
+      ["体のケア","サプリメントをのむ","FSQ 90kg","柔軟性","スタミナ","可動域","食事 夜7杯朝3杯","RSQ 130kg"],
+      ["はっきりとした目標を持つ","一喜一憂しない","頭は冷静に心は熱く","ピンチに強い","波をつくらない","勝利への執念","仲間を思いやる心","感謝"],
+      ["角度をつける","上からボールをたたく","リストの強化","下半身主導","体の開きを我慢","ボールを前で離す","回転数アップ","可動域"],
+      ["体幹強化","軸をぶらさない","体重移動","不安をなくす","力まない","ボールを前で離す","リリースポイント安定","下半身の強化"],
+      ["軸でまわる","下肢の強化","体重増加","体幹強化","肩周りの強化","可動域","ピッチングを増やす","ライナーキャッチボール"],
+      ["感性","愛される人間","計画性","思いやり","感謝","礼儀","継続力","プラス思考"],
+      ["あいさつ","ゴミ拾い","部屋そうじ","道具を大切に使う","審判さんへの態度","プラス思考","本を読む","応援される人間になる"],
+      ["カウントボールを増やす","フォークの完成","スライダーのキレ","左打者への決め球","奥行きをイメージ","ストレートと同じフォームで","球種を増やす","縦に落ちる変化球"]
+    ]
+  };
+  function applyExample(){
+    state.main=EXAMPLE.main; state.img.main="";
+    for(var d=0;d<8;d++){
+      state.sub[d]=EXAMPLE.sub[d]||""; state.img.sub[d]="";
+      var src=EXAMPLE.act[d]||[];
+      for(var i=0;i<8;i++){ state.act[d][i]=src[i]||""; state.tasks[d][i]=[]; state.img.act[d][i]=""; }
+    }
+    refreshAll(); save();
+  }
+  function clearAll(){
+    state.main=""; state.img.main="";
+    for(var d=0;d<8;d++){ state.sub[d]=""; state.img.sub[d]=""; for(var i=0;i<8;i++){ state.act[d][i]=""; state.tasks[d][i]=[]; state.img.act[d][i]=""; } }
+    refreshAll(); save();
+  }
+  function refreshAll(){
+    Object.keys(bind).forEach(function(key){ var v=getVal(key); bind[key].forEach(function(el){ el.value=v; }); });
+    // 画像反映（main/sub）
+    applyImgToCells({kind:"main"});
+    for(var d=0;d<8;d++){ applyImgToCells({kind:"sub",d:d}); for(var i=0;i<8;i++){ renderActionCell(d,i); } }
+    if(modalOpen){ elTheme.value=state.act[cur.d][cur.i]; updateContext(); refreshMPhoto(); renderTasks(); }
+  }
+
+  // ---- 書き出し/読み込み ----
+  function exportJSON(){
+    var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="mandala-chart.json"; a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  }
+  function importJSON(file){
+    var r=new FileReader();
+    r.onload=function(){ try{ hydrate(JSON.parse(r.result)); refreshAll(); save(); }catch(e){ alert("読み込めませんでした。JSONファイルか確認してください。"); } };
+    r.readAsText(file);
+  }
+
+  // ---- 画像で保存 ----
+  function savePNG(){
+    var board=document.getElementById("board");
+    if(typeof html2canvas!=="function"){ alert("画像ライブラリが読み込めませんでした。印刷から保存してください。"); return; }
+    html2canvas(board,{backgroundColor:"#f4eee1",scale:2,useCORS:true}).then(function(canvas){
+      var a=document.createElement("a"); a.href=canvas.toDataURL("image/png"); a.download="mandala-chart.png"; a.click();
+    }).catch(function(){ alert("画像化に失敗しました。印刷から保存してください。"); });
+  }
+
+  // ---- 起動 ----
+  load(); build(); refreshAll();
+  document.getElementById("btn-example").addEventListener("click",function(){
+    if(state.main||state.sub.some(function(s){return s;})){ if(!confirm("入力済みの内容を例で上書きします。よろしいですか？")) return; }
+    applyExample();
+  });
+  document.getElementById("btn-clear").addEventListener("click",function(){ if(confirm("すべての入力・タスク・写真を消します。よろしいですか？")) clearAll(); });
+  document.getElementById("btn-print").addEventListener("click",function(){ window.print(); });
+  document.getElementById("btn-png").addEventListener("click",savePNG);
+  document.getElementById("btn-export").addEventListener("click",exportJSON);
+  var fi=document.getElementById("file-input");
+  document.getElementById("btn-import").addEventListener("click",function(){ fi.click(); });
+  fi.addEventListener("change",function(){ if(fi.files[0]) importJSON(fi.files[0]); fi.value=""; });
+})();
+</script>
+</body>
+</html>
