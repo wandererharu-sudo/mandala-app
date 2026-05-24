@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>マンダラチャート | 目標達成シート</title>
 <style>
   :root{
@@ -74,14 +74,17 @@
     .cell:hover .cam{opacity:1;}
     .cam:hover{background:#fff;}
   }
-  /* タッチデバイス（iPhone/iPad等）：カメラを右下に小さく半透明で常時表示、文字入力の邪魔にならない位置 */
+  /* タッチデバイス（iPhone/iPad等）：カメラを右下に極小・薄く、入力中は完全に隠す */
   @media (hover:none){
     .cam{
-      opacity:.45;
+      opacity:.35;
       top:auto;left:auto;
-      bottom:2px;right:2px;
-      width:16px;height:16px;font-size:9px;
+      bottom:1px;right:1px;
+      width:13px;height:13px;font-size:7px;
+      background:rgba(255,255,255,.65);
     }
+    /* セルにフォーカス中はカメラを消す → 文字入力の完全な邪魔回避 */
+    .cell:focus-within .cam{opacity:0;pointer-events:none;}
     .cam:active{opacity:1;background:#fff;}
   }
 
@@ -142,17 +145,22 @@
   .url-row button{border:1px solid #ddd2bd;background:#fbf8f1;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;color:#7d7460;}
 
   @media (max-width:560px){
-    body{padding:12px 8px 40px;}
-    header h1{font-size:18px;}
-    header p{font-size:11px;}
-    .toolbar{margin-bottom:12px;gap:6px;}
-    .toolbar button{padding:6px 10px;font-size:11px;}
-    .toolbar .saved{font-size:10px;}
-    .cell-input,.action-cell .label{font-size:9px;}
-    .cell.main .cell-input{font-size:11px;}
-    .cell.sub .cell-input{font-size:10px;}
-    footer{font-size:10px;margin-top:14px;}
-    /* モーダル内の入力欄もiOS自動ズーム抑制（16px以上推奨だが14pxは大丈夫なケース多） */
+    body{padding:8px 4px 30px;}
+    header{margin-bottom:10px;}
+    header h1{font-size:15px;margin-bottom:2px;}
+    header p{font-size:10px;}
+    .toolbar{margin-bottom:8px;gap:4px;}
+    .toolbar button{padding:5px 8px;font-size:10px;border-radius:7px;}
+    .toolbar .saved{font-size:9px;}
+    .board-wrap{padding:0;}
+    .board{gap:4px;padding:4px;border-radius:10px;}
+    .block{gap:2px;padding:2px;border-radius:7px;}
+    .cell{border-radius:4px;}
+    .cell-input,.action-cell .label{font-size:8px;padding:2px 1px;line-height:1.2;}
+    .cell.main .cell-input{font-size:10px;}
+    .cell.sub .cell-input{font-size:9px;}
+    footer{font-size:9px;margin-top:10px;}
+    /* モーダル内の入力欄もiOS自動ズーム抑制（16px固定） */
     .modal .m-theme{font-size:16px;}
     .task .t-text{font-size:16px;}
   }
